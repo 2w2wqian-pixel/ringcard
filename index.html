@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🛎️ 中文配对大战 · 双人对战复习</title>
+    <style>
+        :root {
+            --bg: #fff5f5;
+            --card-zh: #ffe0d3;
+            --card-en: #d3e4ff;
+            --card-public: #fff8dc;
+            --player1: #ff7b7b;
+            --player2: #7b9fff;
+            --gold: #ffb347;
+            --text: #4a3728;
+            --shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            --card-radius: 20px;
+            --bounce: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #fff0f5 0%, #fef5e7 30%, #f0f4ff 60%, #fff5f5 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            cursor: default;
+        }
+
+        body::before, body::after { content: ''; position: fixed; pointer-events: none; z-index: 0; border-radius: 50%; }
+        body::before { top: -80px; left: -80px; width: 220px; height: 220px; background: radial-gradient(circle, rgba(255,182,193,0.35) 0%, transparent 70%); animation: floatA 8s ease-in-out infinite; }
+        body::after { bottom: -100px; right: -60px; width: 260px; height: 260px; background: radial-gradient(circle, rgba(173,200,255,0.35) 0%, transparent 70%); animation: floatB 10s ease-in-out infinite; }
+        @keyframes floatA { 0%,100%{ transform: translate(0,0) scale(1); } 25%{ transform: translate(30px,-25px) scale(1.08); } 50%{ transform: translate(-15px,-40px) scale(0.94); } 75%{ transform: translate(-25px,10px) scale(1.05); } }
+        @keyframes floatB { 0%,100%{ transform: translate(0,0) scale(1); } 33%{ transform: translate(-35px,-20px) scale(1.1); } 66%{ transform: translate(20px,30px) scale(0.92); } }
+
+        .main-container { position: relative; z-index: 1; width: 100%; max-width: 1050px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+        .header { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; text-align: center; }
+        .header .title { font-size: 2.2em; font-weight: 800; background: linear-gradient(135deg, #ff7b7b, #f9a66c, #ffb347); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; letter-spacing: 0.03em; line-height: 1.3; }
+        .header .title-emoji { font-size: 2.8em; animation: wiggle 2s ease-in-out infinite; display: inline-block; }
+        @keyframes wiggle { 0%,100%{ transform: rotate(0); } 25%{ transform: rotate(8deg); } 50%{ transform: rotate(-6deg); } 75%{ transform: rotate(4deg); } }
+        .header .badge { display: inline-block; background: #fff; border: 2px dashed #ffb6c1; border-radius: 30px; padding: 6px 18px; font-size: 0.9em; font-weight: 600; color: #c97a7a; letter-spacing: 0.04em; }
+
+        .setup-panel { background: #ffffffdd; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 28px; padding: 28px 26px; box-shadow: var(--shadow); border: 2px solid #ffe8e0; display: flex; flex-direction: column; gap: 18px; transition: all 0.4s ease; }
+        .setup-panel.hidden { display: none; }
+        .setup-panel h3 { font-size: 1.3em; color: #5c3d3d; text-align: center; font-weight: 700; }
+        .setup-options { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+        .setup-option { flex: 1; min-width: 180px; padding: 18px 20px; border-radius: 22px; border: 3px solid #f0d0c8; background: #fffaf8; cursor: pointer; transition: all 0.25s var(--bounce); text-align: center; font-weight: 700; font-size: 1.05em; color: #6b4a3c; }
+        .setup-option:hover { border-color: #ffb6a0; background: #fff5f0; transform: translateY(-3px); box-shadow: 0 10px 25px rgba(255,150,120,0.2); }
+        .setup-option.selected { border-color: #ff7b7b; background: #fff0ec; box-shadow: 0 0 0 6px rgba(255,123,123,0.12); animation: pulse-select 2s ease-in-out infinite; }
+        @keyframes pulse-select { 0%,100%{ box-shadow: 0 0 0 6px rgba(255,123,123,0.12); } 50%{ box-shadow: 0 0 0 14px rgba(255,123,123,0.04); } }
+        .setup-option .emoji-icon { font-size: 2.4em; display: block; margin-bottom: 6px; }
+        .custom-input-area { display: none; flex-direction: column; gap: 10px; }
+        .custom-input-area.active { display: flex; }
+        .custom-input-area textarea { width: 100%; height: 140px; border-radius: 16px; border: 2px solid #e8d0c8; padding: 14px 16px; font-size: 0.95em; font-family: inherit; resize: vertical; background: #fffdfb; color: #4a3728; line-height: 1.7; transition: border-color 0.3s; }
+        .custom-input-area textarea:focus { outline: none; border-color: #ffb6a0; box-shadow: 0 0 0 5px rgba(255,180,150,0.1); }
+        .custom-input-area .hint { font-size: 0.8em; color: #a08070; text-align: center; }
+        .btn-start { display: block; margin: 0 auto; padding: 14px 50px; border-radius: 40px; border: none; background: linear-gradient(135deg, #ff7b7b, #ff9a76); color: #fff; font-size: 1.2em; font-weight: 700; cursor: pointer; letter-spacing: 0.05em; transition: all 0.3s var(--bounce); box-shadow: 0 8px 25px rgba(255,120,100,0.35); }
+        .btn-start:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 14px 35px rgba(255,120,100,0.45); }
+        .btn-start:active { transform: scale(0.96); box-shadow: 0 4px 12px rgba(255,120,100,0.3); }
+        .btn-start:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .game-panel { display: none; flex-direction: column; gap: 16px; }
+        .game-panel.active { display: flex; }
+
+        .score-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: #ffffffcc; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 24px; padding: 16px 22px; box-shadow: var(--shadow); border: 2px solid #ffe8e0; }
+        .score-item { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15em; padding: 8px 16px; border-radius: 20px; }
+        .score-item.player1 { background: #fff0ed; color: #d45858; }
+        .score-item.player2 { background: #edf2ff; color: #4a6fc4; }
+        .score-num { font-size: 2em; font-weight: 900; min-width: 40px; text-align: center; transition: all 0.3s var(--bounce); }
+        .score-num.pop { animation: scorePop 0.5s var(--bounce); }
+        @keyframes scorePop { 0%{ transform: scale(1); } 30%{ transform: scale(1.6); color: #ffb347; } 100%{ transform: scale(1); } }
+        .key-hint { display: inline-block; background: #ffe8d5; color: #c97a3a; padding: 4px 12px; border-radius: 12px; font-size: 0.85em; font-weight: 800; letter-spacing: 0.06em; border: 2px solid #f0c8a0; }
+        .key-hint.p2 { background: #dce8ff; color: #4a6fc4; border-color: #b8cff0; }
+
+        .game-area { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; position: relative; padding: 10px; }
+        .card-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 140px; }
+        .card-zone .zone-label { font-weight: 700; font-size: 0.9em; color: #8c6b5e; letter-spacing: 0.04em; }
+        .card-display { width: 150px; height: 200px; border-radius: var(--card-radius); display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 1.5em; letter-spacing: 0.03em; box-shadow: var(--shadow); transition: all 0.35s var(--bounce); position: relative; cursor: default; border: 3px solid transparent; word-break: break-word; padding: 16px; line-height: 1.3; }
+        .card-display.zh-card { background: linear-gradient(145deg, #fff5f0, #ffe8d8); border-color: #f5c8b0; color: #5c3020; font-size: 1.7em; }
+        .card-display.en-card { background: linear-gradient(145deg, #f5f8ff, #e0eaff); border-color: #c0d4f8; color: #2a4478; font-size: 1.3em; font-style: italic; }
+        .card-display.public-card { background: linear-gradient(145deg, #fffef5, #fff8dc); border-color: #f0d880; color: #5c4a20; min-width: 160px; }
+        .card-display.empty-card { background: #fdfaf7; border: 3px dashed #e8d8cc; color: #c8b8a8; font-size: 1em; font-weight: 500; }
+        .card-display.matched-highlight { animation: matchedGlow 0.6s ease-in-out; border-color: #ffb347 !important; box-shadow: 0 0 30px rgba(255,179,71,0.6) !important; }
+        @keyframes matchedGlow { 0%,100%{ box-shadow: 0 0 10px rgba(255,179,71,0.3); } 50%{ box-shadow: 0 0 45px rgba(255,179,71,0.85); } }
+        .card-display.wrong-flash { animation: wrongShake 0.5s ease; border-color: #ff4444 !important; box-shadow: 0 0 25px rgba(255,60,60,0.5) !important; }
+        @keyframes wrongShake { 0%,100%{ transform: translateX(0); } 20%{ transform: translateX(-8px); } 40%{ transform: translateX(8px); } 60%{ transform: translateX(-5px); } 80%{ transform: translateX(5px); } }
+        .card-type-badge { position: absolute; top: 8px; right: 10px; font-size: 0.55em; font-weight: 700; padding: 2px 8px; border-radius: 10px; letter-spacing: 0.05em; opacity: 0.8; }
+        .zh-card .card-type-badge { background: #ffe0d0; color: #b86030; }
+        .en-card .card-type-badge { background: #d8e4ff; color: #3a5ca0; }
+
+        .draw-pile { width: 70px; height: 90px; border-radius: 14px; position: relative; cursor: default; transition: all 0.3s; }
+        .draw-pile .pile-stack { position: absolute; width: 100%; height: 100%; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+        .draw-pile .pile-stack:nth-child(1) { top: 0; left: 0; background: #f5e8e0; border: 2px solid #e0d0c5; }
+        .draw-pile .pile-stack:nth-child(2) { top: 3px; left: 3px; background: #f0ddd2; border: 2px solid #dcc8b8; }
+        .draw-pile .pile-stack:nth-child(3) { top: 6px; left: 6px; background: #ead5c8; border: 2px solid #d4bfaf; }
+        .pile-count { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 4; font-weight: 900; font-size: 1.3em; color: #7a5c4c; background: #fff; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+        .bell-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; z-index: 5; }
+        .bell-icon { font-size: 5em; cursor: default; transition: all 0.25s var(--bounce); display: inline-block; line-height: 1; filter: drop-shadow(0 6px 15px rgba(200,150,50,0.4)); }
+        .bell-icon.shake { animation: bellShake 0.5s ease-in-out; }
+        .bell-icon.pulse-active { animation: bellPulse 0.6s ease-in-out infinite; filter: drop-shadow(0 0 25px rgba(255,180,50,0.9)); }
+        @keyframes bellShake { 0%,100%{ transform: rotate(0); } 15%{ transform: rotate(-20deg); } 30%{ transform: rotate(18deg); } 45%{ transform: rotate(-14deg); } 60%{ transform: rotate(10deg); } 75%{ transform: rotate(-6deg); } 90%{ transform: rotate(3deg); } }
+        @keyframes bellPulse { 0%,100%{ transform: scale(1); filter: drop-shadow(0 0 20px rgba(255,180,50,0.7)); } 50%{ transform: scale(1.15); filter: drop-shadow(0 0 40px rgba(255,180,50,1)); } }
+        .bell-status { font-size: 0.8em; font-weight: 700; color: #8c6b5e; text-align: center; min-height: 22px; transition: all 0.3s; }
+        .bell-status.match-found { color: #e07030; animation: statusBlink 0.7s ease-in-out infinite; }
+        @keyframes statusBlink { 0%,100%{ opacity: 1; } 50%{ opacity: 0.3; } }
+
+        .touch-buttons { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; }
+        .touch-btn { display: none; width: 100px; height: 100px; border-radius: 50%; border: 4px solid transparent; font-weight: 900; font-size: 1.1em; cursor: pointer; transition: all 0.2s var(--bounce); align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(0,0,0,0.1); -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; color: #fff; background: linear-gradient(145deg, #ff7b7b, #e86565); border-color: #ffb0a0; }
+        .touch-btn.p2-btn { background: linear-gradient(145deg, #7b9fff, #5c7de0); border-color: #b0c8ff; }
+        .touch-btn:active { transform: scale(0.88); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        @media (hover: none) and (pointer: coarse) { .touch-btn { display: flex; } }
+        @media (max-width: 700px) {
+            .touch-btn { display: flex; width: 80px; height: 80px; font-size: 0.9em; }
+            .card-display { width: 110px; height: 155px; font-size: 1.1em; padding: 10px; }
+            .card-display.zh-card { font-size: 1.3em; }
+            .card-display.en-card { font-size: 1em; }
+            .card-display.public-card { min-width: 120px; width: 120px; height: 155px; }
+            .bell-icon { font-size: 3.5em; }
+            .game-area { gap: 8px; }
+            .card-zone { min-width: 90px; }
+            .draw-pile { width: 50px; height: 65px; }
+            .pile-count { width: 28px; height: 28px; font-size: 1em; }
+            .header .title { font-size: 1.4em; }
+            .header .title-emoji { font-size: 2em; }
+            .score-item { font-size: 0.9em; padding: 6px 10px; }
+            .score-num { font-size: 1.4em; min-width: 28px; }
+        }
+        @media (max-width: 420px) {
+            .card-display { width: 85px; height: 125px; font-size: 0.9em; padding: 8px; border-radius: 14px; }
+            .card-display.zh-card { font-size: 1.1em; }
+            .card-display.en-card { font-size: 0.85em; }
+            .card-display.public-card { min-width: 90px; width: 90px; height: 125px; }
+            .bell-icon { font-size: 2.8em; }
+            .game-area { gap: 5px; }
+            .card-zone { min-width: 65px; gap: 4px; }
+            .card-zone .zone-label { font-size: 0.7em; }
+            .draw-pile { width: 38px; height: 50px; border-radius: 10px; }
+            .draw-pile .pile-stack { border-radius: 10px; }
+            .pile-count { width: 22px; height: 22px; font-size: 0.8em; }
+            .touch-btn { width: 60px; height: 60px; font-size: 0.75em; }
+            .header .title { font-size: 1.15em; }
+            .header .title-emoji { font-size: 1.6em; }
+            .score-bar { padding: 10px 12px; gap: 6px; border-radius: 16px; }
+            .score-item { font-size: 0.75em; padding: 4px 8px; }
+            .score-num { font-size: 1.2em; min-width: 22px; }
+            .key-hint { font-size: 0.7em; padding: 3px 8px; }
+        }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); z-index: 100; justify-content: center; align-items: center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        .modal-overlay.active { display: flex; }
+        .modal-dialog { background: #fffefb; border-radius: 28px; padding: 32px 26px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.25); max-width: 480px; width: 90%; animation: modalIn 0.4s var(--bounce); border: 3px solid #ffe0d0; }
+        @keyframes modalIn { from { transform: scale(0.7) translateY(40px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .modal-dialog h2 { font-size: 1.8em; margin-bottom: 8px; color: #5c3d3d; }
+        .modal-dialog .trophy { font-size: 4em; display: block; animation: bounceTrophy 0.8s var(--bounce) infinite; }
+        @keyframes bounceTrophy { 0%,100%{ transform: translateY(0); } 40%{ transform: translateY(-25px); } 60%{ transform: translateY(-8px); } }
+        .modal-scores { display: flex; justify-content: center; gap: 30px; margin: 16px 0; flex-wrap: wrap; }
+        .modal-score-card { padding: 16px 22px; border-radius: 20px; font-weight: 700; min-width: 100px; }
+        .modal-score-card.winner { background: #fff8e0; border: 3px solid #ffb347; box-shadow: 0 0 25px rgba(255,179,71,0.4); animation: winnerGlow 1.5s ease-in-out infinite; }
+        @keyframes winnerGlow { 0%,100%{ box-shadow: 0 0 20px rgba(255,179,71,0.35); } 50%{ box-shadow: 0 0 45px rgba(255,179,71,0.7); } }
+        .modal-score-card .player-name { font-size: 0.9em; opacity: 0.8; }
+        .modal-score-card .player-score { font-size: 2.5em; font-weight: 900; }
+        .modal-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+        .modal-btn { padding: 12px 28px; border-radius: 30px; border: none; font-weight: 700; font-size: 1em; cursor: pointer; letter-spacing: 0.04em; transition: all 0.25s var(--bounce); }
+        .modal-btn.primary { background: linear-gradient(135deg, #ff7b7b, #ff9a76); color: #fff; box-shadow: 0 6px 20px rgba(255,120,100,0.35); }
+        .modal-btn.secondary { background: #fff; color: #6b4a3c; border: 2px solid #e0c8b8; }
+        .modal-btn:hover { transform: translateY(-2px); }
+
+        .particle { position: fixed; pointer-events: none; z-index: 200; font-size: 1.5em; animation: particleFly 1s ease-out forwards; }
+        @keyframes particleFly { 0%{ opacity: 1; transform: translate(0,0) scale(1); } 100%{ opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); } }
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 24px; border-radius: 30px; font-weight: 700; z-index: 150; animation: toastIn 0.35s ease-out, toastOut 0.35s 1.5s ease-in forwards; pointer-events: none; letter-spacing: 0.04em; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-40px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-30px); } }
+    </style>
+</head>
+<body>
+    <div class="main-container" id="mainContainer">
+        <div class="header">
+            <span class="title-emoji">🛎️</span>
+            <span class="title">中文配对大战</span>
+            <span class="title-emoji">🎯</span>
+            <br>
+            <span class="badge">🌟 HSK1 词语复习 · 双人对战 🌟</span>
+        </div>
+
+        <div class="setup-panel" id="setupPanel">
+            <h3>🎮 选择题库</h3>
+            <div class="setup-options">
+                <div class="setup-option selected" id="optHSK" onclick="selectMode('hsk')">
+                    <span class="emoji-icon">📚</span>
+                    HSK1 预设题库
+                    <br><small>约90个词语·随机抽40对</small>
+                </div>
+                <div class="setup-option" id="optCustom" onclick="selectMode('custom')">
+                    <span class="emoji-icon">✏️</span>
+                    老师自定义题库
+                    <br><small>自行输入词语配对</small>
+                </div>
+            </div>
+            <div class="custom-input-area" id="customInputArea">
+                <textarea id="customWordsInput" placeholder="请输入词语配对，每行一对&#10;格式：中文词语,英文意思&#10;例如：&#10;猫,cat&#10;狗,dog&#10;苹果,apple&#10;老师,teacher&#10;...&#10;&#10;最少需要3对词语～"></textarea>
+                <span class="hint">💡 每行一对，用逗号分隔中文和英文意思（最少3对）</span>
+            </div>
+            <button class="btn-start" id="btnStart" onclick="startGame()">🚀 开始游戏！</button>
+        </div>
+
+        <div class="game-panel" id="gamePanel">
+            <div class="score-bar">
+                <div class="score-item player1">
+                    🧑 玩家1 &nbsp;<span class="key-hint">W键</span>
+                    &nbsp;得分：<span class="score-num" id="scoreP1">0</span>
+                </div>
+                <div style="font-weight:700;color:#8c6b5e;font-size:0.9em;">⚡ 先拍先赢！</div>
+                <div class="score-item player2">
+                    <span class="key-hint p2">P键</span>&nbsp;玩家2 👩
+                    &nbsp;得分：<span class="score-num" id="scoreP2">0</span>
+                </div>
+            </div>
+
+            <div class="game-area" id="gameArea">
+                <div class="card-zone">
+                    <span class="zone-label">👤 玩家1</span>
+                    <div class="card-display empty-card" id="cardPlayer1">?</div>
+                    <div class="draw-pile" id="pilePlayer1">
+                        <div class="pile-stack"></div><div class="pile-stack"></div><div class="pile-stack"></div>
+                        <div class="pile-count" id="countP1">0</div>
+                    </div>
+                </div>
+                <div class="bell-zone">
+                    <span class="zone-label">🌟 公共牌</span>
+                    <div class="card-display empty-card public-card" id="cardPublic">?</div>
+                    <div class="draw-pile" id="pilePublic">
+                        <div class="pile-stack"></div><div class="pile-stack"></div><div class="pile-stack"></div>
+                        <div class="pile-count" id="countPublic">0</div>
+                    </div>
+                    <div class="bell-icon" id="bellIcon">🔔</div>
+                    <div class="bell-status" id="bellStatus">等待翻牌…</div>
+                </div>
+                <div class="card-zone">
+                    <span class="zone-label">👤 玩家2</span>
+                    <div class="card-display empty-card" id="cardPlayer2">?</div>
+                    <div class="draw-pile" id="pilePlayer2">
+                        <div class="pile-stack"></div><div class="pile-stack"></div><div class="pile-stack"></div>
+                        <div class="pile-count" id="countP2">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="touch-buttons">
+                <button class="touch-btn p1-btn" id="touchBtnP1" ontouchstart="handleTouchP1(event)" onmousedown="handleTouchP1(event)">🔔<br>玩家1<br>拍！</button>
+                <button class="touch-btn p2-btn" id="touchBtnP2" ontouchstart="handleTouchP2(event)" onmousedown="handleTouchP2(event)">🔔<br>玩家2<br>拍！</button>
+            </div>
+
+            <div style="text-align:center;color:#a08070;font-size:0.85em;font-weight:600;">
+                ⌨️ 玩家1按 <b>W</b> 键 · 玩家2按 <b>P</b> 键 来拍铃！
+                &nbsp;|&nbsp;
+                剩余总牌数：<b id="remainingTotal">80</b>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-dialog" id="modalDialog"></div>
+    </div>
+
+    <script>
+        (function() {
+            // ========== HSK1 简体题库 ==========
+            const HSK1_WORDS = [
+                { zh: '爱', en: 'love' }, { zh: '八', en: 'eight' }, { zh: '爸爸', en: 'dad' },
+                { zh: '杯子', en: 'cup' }, { zh: '北京', en: 'Beijing' }, { zh: '本', en: 'book/measure word' },
+                { zh: '不客气', en: "you're welcome" }, { zh: '不', en: 'no/not' }, { zh: '菜', en: 'dish/vegetable' },
+                { zh: '茶', en: 'tea' }, { zh: '吃', en: 'eat' }, { zh: '出租车', en: 'taxi' },
+                { zh: '打电话', en: 'make a phone call' }, { zh: '大', en: 'big' }, { zh: '的', en: 'of/possessive' },
+                { zh: '点', en: "o'clock/dot" }, { zh: '电脑', en: 'computer' }, { zh: '电视', en: 'TV' },
+                { zh: '电影', en: 'movie' }, { zh: '东西', en: 'thing/stuff' }, { zh: '都', en: 'all/both' },
+                { zh: '读', en: 'read' }, { zh: '对不起', en: 'sorry' }, { zh: '多', en: 'many/much' },
+                { zh: '多少', en: 'how many' }, { zh: '儿子', en: 'son' }, { zh: '二', en: 'two' },
+                { zh: '饭店', en: 'hotel/restaurant' }, { zh: '飞机', en: 'airplane' }, { zh: '分钟', en: 'minute' },
+                { zh: '高兴', en: 'happy' }, { zh: '个', en: 'measure word' }, { zh: '工作', en: 'work/job' },
+                { zh: '狗', en: 'dog' }, { zh: '汉语', en: 'Chinese language' }, { zh: '好', en: 'good' },
+                { zh: '号', en: 'number/date' }, { zh: '喝', en: 'drink' }, { zh: '和', en: 'and' },
+                { zh: '很', en: 'very' }, { zh: '后面', en: 'behind/back' }, { zh: '回', en: 'return' },
+                { zh: '会', en: 'can/will' }, { zh: '几', en: 'how many/some' }, { zh: '家', en: 'home/family' },
+                { zh: '叫', en: 'call/name' }, { zh: '今天', en: 'today' }, { zh: '九', en: 'nine' },
+                { zh: '开', en: 'open/drive' }, { zh: '看', en: 'look/watch' }, { zh: '看见', en: 'see' },
+                { zh: '块', en: 'piece/kuai(money)' }, { zh: '来', en: 'come' }, { zh: '老师', en: 'teacher' },
+                { zh: '了', en: 'particle(past)' }, { zh: '冷', en: 'cold' }, { zh: '里', en: 'inside' },
+                { zh: '六', en: 'six' }, { zh: '妈妈', en: 'mom' }, { zh: '买', en: 'buy' },
+                { zh: '猫', en: 'cat' }, { zh: '没', en: 'not/have no' }, { zh: '米饭', en: 'rice' },
+                { zh: '名字', en: 'name' }, { zh: '明天', en: 'tomorrow' }, { zh: '那', en: 'that' },
+                { zh: '哪', en: 'which' }, { zh: '呢', en: 'particle(question)' }, { zh: '能', en: 'can/able' },
+                { zh: '你', en: 'you' }, { zh: '年', en: 'year' }, { zh: '女儿', en: 'daughter' },
+                { zh: '朋友', en: 'friend' }, { zh: '漂亮', en: 'pretty' }, { zh: '苹果', en: 'apple' },
+                { zh: '七', en: 'seven' }, { zh: '前面', en: 'front/ahead' }, { zh: '钱', en: 'money' },
+                { zh: '请', en: 'please' }, { zh: '去', en: 'go' }, { zh: '热', en: 'hot' },
+                { zh: '人', en: 'person' }, { zh: '认识', en: 'know/meet' }, { zh: '三', en: 'three' },
+                { zh: '商店', en: 'shop/store' }, { zh: '上', en: 'up/on' }, { zh: '上午', en: 'morning/AM' },
+                { zh: '少', en: 'few/little' }, { zh: '什么', en: 'what' }, { zh: '十', en: 'ten' },
+                { zh: '时候', en: 'time/moment' }, { zh: '是', en: 'is/are/am' }, { zh: '书', en: 'book' },
+                { zh: '水', en: 'water' }, { zh: '水果', en: 'fruit' }
+            ];
+
+            // ========== 游戏状态 ==========
+            let gameMode = 'hsk';
+            let allWordPairs = [];
+            let cards = [];
+            let pilePublic = [], pilePlayer1 = [], pilePlayer2 = [];
+            let currentPublicCard = null, currentP1Card = null, currentP2Card = null;
+            let scoreP1 = 0, scoreP2 = 0;
+            let gameActive = false;
+            let pairExists = false, pairMatched = false;
+            let flipPhase = 'public';
+            let autoFlipTimer = null;
+            let flipInterval = 1300;
+            let lockBell = false;
+            let gameOverTriggered = false;
+            let totalCardsRemaining = 80;
+            let noPairCount = 0;                     // 连续无配对计数
+            const PAIR_REMEDY_THRESHOLD = 4;        // 连续4轮无配对时触发补救
+
+            const setupPanel = document.getElementById('setupPanel');
+            const gamePanel = document.getElementById('gamePanel');
+            const optHSK = document.getElementById('optHSK');
+            const optCustom = document.getElementById('optCustom');
+            const customInputArea = document.getElementById('customInputArea');
+            const customWordsInput = document.getElementById('customWordsInput');
+            const btnStart = document.getElementById('btnStart');
+            const cardPublic = document.getElementById('cardPublic');
+            const cardPlayer1 = document.getElementById('cardPlayer1');
+            const cardPlayer2 = document.getElementById('cardPlayer2');
+            const scoreElP1 = document.getElementById('scoreP1');
+            const scoreElP2 = document.getElementById('scoreP2');
+            const bellIcon = document.getElementById('bellIcon');
+            const bellStatus = document.getElementById('bellStatus');
+            const countPublic = document.getElementById('countPublic');
+            const countP1 = document.getElementById('countP1');
+            const countP2 = document.getElementById('countP2');
+            const remainingTotal = document.getElementById('remainingTotal');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const modalDialog = document.getElementById('modalDialog');
+
+            function init() {
+                gamePanel.classList.remove('active');
+                setupPanel.classList.remove('hidden');
+                modalOverlay.classList.remove('active');
+                resetGameState();
+                updateAllCardDisplays();
+                updatePileCounts();
+                updateBellUI();
+            }
+
+            function resetGameState() {
+                allWordPairs = []; cards = [];
+                pilePublic = []; pilePlayer1 = []; pilePlayer2 = [];
+                currentPublicCard = null; currentP1Card = null; currentP2Card = null;
+                scoreP1 = 0; scoreP2 = 0;
+                gameActive = false; pairExists = false; pairMatched = false;
+                flipPhase = 'public'; lockBell = false; gameOverTriggered = false;
+                totalCardsRemaining = 80; noPairCount = 0;
+                if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                autoFlipTimer = null;
+                updateScoreDisplay();
+                remainingTotal.textContent = '80';
+            }
+
+            window.selectMode = function(mode) {
+                gameMode = mode;
+                optHSK.classList.toggle('selected', mode === 'hsk');
+                optCustom.classList.toggle('selected', mode === 'custom');
+                customInputArea.classList.toggle('active', mode === 'custom');
+                if (mode === 'custom') customWordsInput.focus();
+            };
+
+            function parseCustomWords(text) {
+                const lines = text.trim().split(/[\n\r]+/);
+                const pairs = [];
+                for (let line of lines) {
+                    line = line.trim();
+                    if (!line) continue;
+                    let parts = line.split(/[，,、\t]+/);
+                    if (parts.length < 2) parts = line.split(/[-–—]+/);
+                    if (parts.length >= 2) {
+                        const zh = parts[0].trim();
+                        const en = parts.slice(1).join(' ').trim();
+                        if (zh && en) pairs.push({ zh, en });
+                    }
+                }
+                return pairs;
+            }
+
+            window.startGame = function() {
+                resetGameState();
+                if (gameMode === 'hsk') {
+                    const shuffled = [...HSK1_WORDS].sort(() => Math.random() - 0.5);
+                    allWordPairs = shuffled.slice(0, Math.min(40, shuffled.length));
+                } else {
+                    const rawText = customWordsInput.value.trim();
+                    if (!rawText) { showToast('⚠️ 请输入词语配对！'); return; }
+                    const parsed = parseCustomWords(rawText);
+                    if (parsed.length < 3) { showToast('⚠️ 至少需要3对词语才能开始游戏！'); return; }
+                    if (parsed.length > 60) {
+                        const shuffled = [...parsed].sort(() => Math.random() - 0.5);
+                        allWordPairs = shuffled.slice(0, 40);
+                        showToast('📋 已从 ' + parsed.length + ' 对中随机选取40对～');
+                    } else {
+                        allWordPairs = parsed;
+                    }
+                }
+
+                if (allWordPairs.length < 3) { showToast('⚠️ 词语对数量不足，请检查！'); return; }
+
+                cards = [];
+                allWordPairs.forEach((pair, idx) => {
+                    cards.push({ pairId: idx, type: 'zh', text: pair.zh, pairText: pair.en, displayText: pair.zh });
+                    cards.push({ pairId: idx, type: 'en', text: pair.en, pairText: pair.zh, displayText: pair.en });
+                });
+
+                // ===== 开局保障：第一对必定出现在公共堆和玩家1堆顶部 =====
+                const guaranteedPairIndex = Math.floor(Math.random() * allWordPairs.length);
+                let forcedCardZh = null, forcedCardEn = null;
+                const remainingCards = [];
+                for (let c of cards) {
+                    if (c.pairId === guaranteedPairIndex) {
+                        if (c.type === 'zh') forcedCardZh = c; else forcedCardEn = c;
+                    } else remainingCards.push(c);
+                }
+                if (forcedCardZh && forcedCardEn) {
+                    pilePublic = [forcedCardZh];
+                    pilePlayer1 = [forcedCardEn];
+                    pilePlayer2 = [];
+                    const shuffledRemaining = shuffleArray(remainingCards);
+                    let nextPile = 2;
+                    for (let card of shuffledRemaining) {
+                        if (nextPile === 0) pilePublic.push(card);
+                        else if (nextPile === 1) pilePlayer1.push(card);
+                        else pilePlayer2.push(card);
+                        nextPile = (nextPile + 1) % 3;
+                    }
+                } else {
+                    cards = shuffleArray(cards);
+                    pilePublic = []; pilePlayer1 = []; pilePlayer2 = [];
+                    cards.forEach((card, i) => {
+                        if (i % 3 === 0) pilePublic.push(card);
+                        else if (i % 3 === 1) pilePlayer1.push(card);
+                        else pilePlayer2.push(card);
+                    });
+                }
+
+                totalCardsRemaining = pilePublic.length + pilePlayer1.length + pilePlayer2.length;
+                currentPublicCard = null; currentP1Card = null; currentP2Card = null;
+                scoreP1 = 0; scoreP2 = 0; pairExists = false; pairMatched = false;
+                flipPhase = 'public'; lockBell = false; gameOverTriggered = false;
+                noPairCount = 0;
+                gameActive = true;
+
+                updateScoreDisplay(); updateAllCardDisplays(); updatePileCounts(); updateBellUI();
+                remainingTotal.textContent = totalCardsRemaining;
+                setupPanel.classList.add('hidden'); gamePanel.classList.add('active');
+                modalOverlay.classList.remove('active');
+                bellStatus.textContent = '准备开始…'; bellStatus.classList.remove('match-found');
+                bellIcon.classList.remove('shake', 'pulse-active');
+                if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                autoFlipTimer = setTimeout(() => executeFlip(), 800);
+            };
+
+            function executeFlip() {
+                if (!gameActive || gameOverTriggered) return;
+                lockBell = false; pairMatched = false;
+
+                if (flipPhase === 'public' && pilePublic.length > 0) {
+                    currentPublicCard = pilePublic.shift();
+                    flipPhase = 'player1';
+                } else if (flipPhase === 'player1' && pilePlayer1.length > 0) {
+                    currentP1Card = pilePlayer1.shift();
+                    flipPhase = 'player2';
+                } else if (pilePlayer2.length > 0) {
+                    currentP2Card = pilePlayer2.shift();
+                    flipPhase = 'public';
+                }
+
+                totalCardsRemaining = pilePublic.length + pilePlayer1.length + pilePlayer2.length;
+                remainingTotal.textContent = totalCardsRemaining;
+                updateAllCardDisplays(); updatePileCounts();
+                checkPairing();
+
+                // ---- 智能补救：连续无配对超过阈值时强制制造配对 ----
+                if (pairExists) {
+                    noPairCount = 0;
+                } else {
+                    noPairCount++;
+                    if (noPairCount >= PAIR_REMEDY_THRESHOLD && gameActive && !gameOverTriggered) {
+                        applyPairRemedy();
+                    }
+                }
+                updateBellUI();
+
+                if (totalCardsRemaining === 0 && currentPublicCard === null && currentP1Card === null && currentP2Card === null) {
+                    endGame(); return;
+                }
+                if (pilePublic.length === 0 && pilePlayer1.length === 0 && pilePlayer2.length === 0 && !hasAnyCurrentCard()) {
+                    if (totalCardsRemaining <= 0) { endGame(); return; }
+                }
+                if (pilePublic.length === 0 && pilePlayer1.length === 0 && pilePlayer2.length === 0) {
+                    autoFlipTimer = setTimeout(() => {
+                        if (pilePublic.length === 0 && pilePlayer1.length === 0 && pilePlayer2.length === 0) endGame();
+                        else executeFlip();
+                    }, flipInterval);
+                    return;
+                }
+
+                if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                autoFlipTimer = setTimeout(() => executeFlip(), flipInterval);
+            }
+
+            function hasAnyCurrentCard() {
+                return currentPublicCard !== null || currentP1Card !== null || currentP2Card !== null;
+            }
+
+            function checkPairing() {
+                const cards = [
+                    { card: currentPublicCard }, { card: currentP1Card }, { card: currentP2Card }
+                ].filter(c => c.card !== null);
+                pairExists = false;
+                for (let i = 0; i < cards.length; i++) {
+                    for (let j = i + 1; j < cards.length; j++) {
+                        if (cards[i].card.pairId === cards[j].card.pairId && cards[i].card.type !== cards[j].card.type) {
+                            pairExists = true; break;
+                        }
+                    }
+                    if (pairExists) break;
+                }
+                if (pairExists && !pairMatched) {
+                    bellIcon.classList.add('pulse-active');
+                    bellStatus.textContent = '🔔 有配对！快拍铃！';
+                    bellStatus.classList.add('match-found');
+                } else if (!pairExists) {
+                    bellIcon.classList.remove('pulse-active');
+                    bellStatus.textContent = '等待配对…';
+                    bellStatus.classList.remove('match-found');
+                }
+            }
+
+            function updateBellUI() {
+                if (!pairExists || pairMatched) {
+                    bellIcon.classList.remove('pulse-active');
+                    bellStatus.textContent = pairMatched ? '已得分！继续…' : '等待配对…';
+                    bellStatus.classList.remove('match-found');
+                }
+            }
+
+            // ========== 智能补救：寻找一对跨堆配对，将它们提前到各自堆顶 ==========
+            function applyPairRemedy() {
+                // 收集剩余牌堆中所有卡片的引用 (保留所在堆信息)
+                const allRemaining = [
+                    ...pilePublic.map(c => ({ card: c, pile: 'public' })),
+                    ...pilePlayer1.map(c => ({ card: c, pile: 'player1' })),
+                    ...pilePlayer2.map(c => ({ card: c, pile: 'player2' }))
+                ];
+                // 寻找一对pairId相同、type不同且位于不同堆的卡片
+                for (let i = 0; i < allRemaining.length; i++) {
+                    for (let j = i + 1; j < allRemaining.length; j++) {
+                        const a = allRemaining[i], b = allRemaining[j];
+                        if (a.card.pairId === b.card.pairId && a.card.type !== b.card.type && a.pile !== b.pile) {
+                            // 将这两张卡片移到各自牌堆的顶部（索引0）
+                            moveCardToTop(a.card, a.pile);
+                            moveCardToTop(b.card, b.pile);
+                            noPairCount = 0;
+                            console.log('🛟 配对补救：已将 ' + a.card.displayText + ' 与 ' + b.card.displayText + ' 提前');
+                            return;
+                        }
+                    }
+                }
+                // 如果找不到跨堆的，放宽条件：找任意一对未使用的配对，移动其中一张到另一堆
+                for (let i = 0; i < allRemaining.length; i++) {
+                    for (let j = i + 1; j < allRemaining.length; j++) {
+                        const a = allRemaining[i], b = allRemaining[j];
+                        if (a.card.pairId === b.card.pairId && a.card.type !== b.card.type) {
+                            // 将它们移动到不同的堆（如果已经在同一堆，则把b移到另一个堆）
+                            if (a.pile === b.pile) {
+                                const targetPile = (a.pile === 'public') ? 'player1' : 'public';
+                                moveCardToDifferentPile(b.card, b.pile, targetPile);
+                            }
+                            moveCardToTop(a.card, a.pile);
+                            moveCardToTop(b.card, b.pile);
+                            noPairCount = 0;
+                            console.log('🛟 配对补救(跨堆调整)：已将配对提前');
+                            return;
+                        }
+                    }
+                }
+                // 实在找不到则放弃
+            }
+
+            function moveCardToTop(card, pileName) {
+                const pile = getPileByName(pileName);
+                if (!pile) return;
+                const idx = pile.findIndex(c => c === card);
+                if (idx > 0) {
+                    pile.splice(idx, 1);
+                    pile.unshift(card);
+                }
+            }
+
+            function moveCardToDifferentPile(card, fromPile, toPile) {
+                const from = getPileByName(fromPile);
+                const to = getPileByName(toPile);
+                if (!from || !to) return;
+                const idx = from.findIndex(c => c === card);
+                if (idx !== -1) {
+                    from.splice(idx, 1);
+                    to.unshift(card);
+                }
+            }
+
+            function getPileByName(name) {
+                if (name === 'public') return pilePublic;
+                if (name === 'player1') return pilePlayer1;
+                if (name === 'player2') return pilePlayer2;
+                return null;
+            }
+
+            function handleBellPress(playerNum) {
+                if (!gameActive || gameOverTriggered || lockBell) return;
+                if (pairExists && !pairMatched) {
+                    lockBell = true; pairMatched = true;
+                    bellIcon.classList.remove('pulse-active');
+                    bellIcon.classList.add('shake');
+                    bellStatus.textContent = '✅ 玩家' + playerNum + ' 得分！';
+                    bellStatus.classList.remove('match-found');
+                    if (playerNum === 1) { scoreP1++; animateScore(scoreElP1); spawnParticles(cardPlayer1, '#ff7b7b'); }
+                    else { scoreP2++; animateScore(scoreElP2); spawnParticles(cardPlayer2, '#7b9fff'); }
+                    updateScoreDisplay(); highlightMatchedCards();
+                    setTimeout(() => { bellIcon.classList.remove('shake'); updateBellUI(); }, 500);
+                    if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                    autoFlipTimer = setTimeout(() => { executeFlip(); }, 600);
+                } else if (!pairExists) {
+                    lockBell = true;
+                    if (playerNum === 1) {
+                        scoreP1 = Math.max(0, scoreP1 - 1); animateScore(scoreElP1);
+                        cardPlayer1.classList.add('wrong-flash'); setTimeout(() => cardPlayer1.classList.remove('wrong-flash'), 500);
+                    } else {
+                        scoreP2 = Math.max(0, scoreP2 - 1); animateScore(scoreElP2);
+                        cardPlayer2.classList.add('wrong-flash'); setTimeout(() => cardPlayer2.classList.remove('wrong-flash'), 500);
+                    }
+                    updateScoreDisplay();
+                    bellStatus.textContent = '❌ 没有配对！玩家' + playerNum + ' 扣1分';
+                    bellStatus.classList.remove('match-found');
+                    showToast('😅 玩家' + playerNum + ' 拍错了！没有配对，扣1分');
+                    setTimeout(() => { lockBell = false; updateBellUI(); }, 400);
+                }
+            }
+
+            function highlightMatchedCards() {
+                const cards = [
+                    { card: currentPublicCard, el: cardPublic },
+                    { card: currentP1Card, el: cardPlayer1 },
+                    { card: currentP2Card, el: cardPlayer2 }
+                ].filter(c => c.card !== null);
+                for (let i = 0; i < cards.length; i++) {
+                    for (let j = i + 1; j < cards.length; j++) {
+                        if (cards[i].card.pairId === cards[j].card.pairId && cards[i].card.type !== cards[j].card.type) {
+                            cards[i].el.classList.add('matched-highlight');
+                            cards[j].el.classList.add('matched-highlight');
+                            setTimeout(() => { cards[i].el.classList.remove('matched-highlight'); cards[j].el.classList.remove('matched-highlight'); }, 700);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (!gameActive) return;
+                if (e.key.toLowerCase() === 'w') { e.preventDefault(); handleBellPress(1); }
+                else if (e.key.toLowerCase() === 'p') { e.preventDefault(); handleBellPress(2); }
+            });
+
+            window.handleTouchP1 = (e) => { e.preventDefault(); if (gameActive) handleBellPress(1); };
+            window.handleTouchP2 = (e) => { e.preventDefault(); if (gameActive) handleBellPress(2); };
+
+            function updateAllCardDisplays() {
+                updateCardDisplay(cardPublic, currentPublicCard, 'public');
+                updateCardDisplay(cardPlayer1, currentP1Card, 'player');
+                updateCardDisplay(cardPlayer2, currentP2Card, 'player');
+            }
+
+            function updateCardDisplay(el, card, zoneType) {
+                el.classList.remove('zh-card','en-card','empty-card','public-card','matched-highlight','wrong-flash');
+                const oldBadge = el.querySelector('.card-type-badge');
+                if (oldBadge) oldBadge.remove();
+                if (!card) { el.classList.add('empty-card'); el.textContent = '?'; return; }
+                if (zoneType === 'public') el.classList.add('public-card');
+                if (card.type === 'zh') { el.classList.add('zh-card'); el.textContent = card.displayText; }
+                else { el.classList.add('en-card'); el.textContent = card.displayText; }
+                const badge = document.createElement('span');
+                badge.className = 'card-type-badge';
+                badge.textContent = card.type === 'zh' ? '中' : 'EN';
+                el.appendChild(badge);
+            }
+
+            function updatePileCounts() {
+                countPublic.textContent = pilePublic.length;
+                countP1.textContent = pilePlayer1.length;
+                countP2.textContent = pilePlayer2.length;
+                document.getElementById('pilePublic').style.opacity = pilePublic.length > 0 ? '1' : '0.25';
+                document.getElementById('pilePlayer1').style.opacity = pilePlayer1.length > 0 ? '1' : '0.25';
+                document.getElementById('pilePlayer2').style.opacity = pilePlayer2.length > 0 ? '1' : '0.25';
+            }
+
+            function updateScoreDisplay() {
+                scoreElP1.textContent = scoreP1; scoreElP2.textContent = scoreP2;
+            }
+
+            function animateScore(el) {
+                el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+            }
+
+            function endGame() {
+                if (gameOverTriggered) return;
+                gameOverTriggered = true; gameActive = false;
+                if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                bellIcon.classList.remove('pulse-active','shake');
+                bellStatus.textContent = '游戏结束！'; bellStatus.classList.remove('match-found');
+                let winnerHTML = '', trophyEmoji = '';
+                if (scoreP1 > scoreP2) { winnerHTML = '🎉 玩家1 获胜！'; trophyEmoji = '🏆'; }
+                else if (scoreP2 > scoreP1) { winnerHTML = '🎉 玩家2 获胜！'; trophyEmoji = '🏆'; }
+                else { winnerHTML = '🤝 平局！'; trophyEmoji = '🌟'; }
+                const p1Class = scoreP1 > scoreP2 ? ' winner' : (scoreP1 === scoreP2 ? ' winner' : '');
+                const p2Class = scoreP2 > scoreP1 ? ' winner' : (scoreP1 === scoreP2 ? ' winner' : '');
+                modalDialog.innerHTML = `
+                    <span class="trophy">${trophyEmoji}</span><h2>${winnerHTML}</h2>
+                    <div class="modal-scores">
+                        <div class="modal-score-card${p1Class}"><div class="player-name">🧑 玩家1</div><div class="player-score" style="color:#d45858;">${scoreP1}</div><div style="font-size:0.8em;opacity:0.7;">分</div></div>
+                        <div class="modal-score-card${p2Class}"><div class="player-name">👩 玩家2</div><div class="player-score" style="color:#4a6fc4;">${scoreP2}</div><div style="font-size:0.8em;opacity:0.7;">分</div></div>
+                    </div>
+                    <p style="color:#8c6b5e;font-size:0.9em;">📝 本次使用了 <b>${allWordPairs.length}</b> 对词语</p>
+                    <div class="modal-buttons">
+                        <button class="modal-btn primary" onclick="restartGame()">🔄 再玩一次</button>
+                        <button class="modal-btn secondary" onclick="backToSetup()">⚙️ 返回设置</button>
+                    </div>`;
+                modalOverlay.classList.add('active');
+                spawnCelebrationParticles();
+            }
+
+            window.restartGame = function() {
+                modalOverlay.classList.remove('active');
+                resetGameState();
+                if (allWordPairs.length > 0) restartWithSamePairs();
+                else window.startGame();
+            };
+
+            function restartWithSamePairs() {
+                resetGameState();
+                cards = [];
+                allWordPairs.forEach((pair, idx) => {
+                    cards.push({ pairId: idx, type: 'zh', text: pair.zh, pairText: pair.en, displayText: pair.zh });
+                    cards.push({ pairId: idx, type: 'en', text: pair.en, pairText: pair.zh, displayText: pair.en });
+                });
+                const guaranteedPairIndex = Math.floor(Math.random() * allWordPairs.length);
+                let forcedCardZh = null, forcedCardEn = null;
+                const remainingCards = [];
+                for (let c of cards) {
+                    if (c.pairId === guaranteedPairIndex) {
+                        if (c.type === 'zh') forcedCardZh = c; else forcedCardEn = c;
+                    } else remainingCards.push(c);
+                }
+                if (forcedCardZh && forcedCardEn) {
+                    pilePublic = [forcedCardZh]; pilePlayer1 = [forcedCardEn]; pilePlayer2 = [];
+                    const shuffledRemaining = shuffleArray(remainingCards);
+                    let nextPile = 2;
+                    for (let card of shuffledRemaining) {
+                        if (nextPile === 0) pilePublic.push(card);
+                        else if (nextPile === 1) pilePlayer1.push(card);
+                        else pilePlayer2.push(card);
+                        nextPile = (nextPile + 1) % 3;
+                    }
+                } else {
+                    cards = shuffleArray(cards);
+                    pilePublic = []; pilePlayer1 = []; pilePlayer2 = [];
+                    cards.forEach((card, i) => {
+                        if (i % 3 === 0) pilePublic.push(card);
+                        else if (i % 3 === 1) pilePlayer1.push(card);
+                        else pilePlayer2.push(card);
+                    });
+                }
+                totalCardsRemaining = pilePublic.length + pilePlayer1.length + pilePlayer2.length;
+                currentPublicCard = null; currentP1Card = null; currentP2Card = null;
+                scoreP1 = 0; scoreP2 = 0; pairExists = false; pairMatched = false;
+                flipPhase = 'public'; lockBell = false; gameOverTriggered = false; noPairCount = 0;
+                gameActive = true;
+                updateScoreDisplay(); updateAllCardDisplays(); updatePileCounts(); updateBellUI();
+                remainingTotal.textContent = totalCardsRemaining;
+                bellStatus.textContent = '准备开始…'; bellStatus.classList.remove('match-found');
+                bellIcon.classList.remove('shake', 'pulse-active');
+                setupPanel.classList.add('hidden'); gamePanel.classList.add('active');
+                modalOverlay.classList.remove('active');
+                if (autoFlipTimer) clearTimeout(autoFlipTimer);
+                autoFlipTimer = setTimeout(() => executeFlip(), 800);
+            }
+
+            window.backToSetup = function() {
+                modalOverlay.classList.remove('active');
+                gamePanel.classList.remove('active');
+                setupPanel.classList.remove('hidden');
+                resetGameState();
+                updateAllCardDisplays(); updatePileCounts(); updateBellUI();
+                remainingTotal.textContent = '80';
+                bellIcon.classList.remove('shake','pulse-active');
+                bellStatus.textContent = '等待翻牌…'; bellStatus.classList.remove('match-found');
+            };
+
+            function shuffleArray(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+            function showToast(msg) { const existing = document.querySelector('.toast'); if (existing) existing.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => { if (t.parentNode) t.remove(); }, 2000); }
+            function spawnParticles(targetEl, color) { const rect = targetEl.getBoundingClientRect(); const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2; const emojis = ['⭐','✨','💫','🌟','💖','🎯','🔥']; for (let i = 0; i < 12; i++) { const p = document.createElement('span'); p.className = 'particle'; p.textContent = emojis[Math.floor(Math.random()*emojis.length)]; p.style.left = cx + 'px'; p.style.top = cy + 'px'; p.style.color = color; p.style.setProperty('--dx', (Math.random()-0.5)*200+'px'); p.style.setProperty('--dy', (Math.random()-0.5)*200-60+'px'); p.style.fontSize = (1+Math.random()*2)+'em'; document.body.appendChild(p); setTimeout(() => { if (p.parentNode) p.remove(); }, 1000); } }
+            function spawnCelebrationParticles() { const cx = window.innerWidth/2, cy = window.innerHeight/2; const emojis = ['🎉','🎊','🏆','⭐','✨','🌟','💖','🎯','🥇','👏','💪','🌈']; for (let i = 0; i < 30; i++) { setTimeout(() => { const p = document.createElement('span'); p.className = 'particle'; p.textContent = emojis[Math.floor(Math.random()*emojis.length)]; p.style.left = cx+'px'; p.style.top = cy+'px'; p.style.color = ['#ff7b7b','#ffb347','#7b9fff','#ff9a76','#ff6b9d'][Math.floor(Math.random()*5)]; p.style.setProperty('--dx', (Math.random()-0.5)*500+'px'); p.style.setProperty('--dy', (Math.random()-0.5)*500-80+'px'); p.style.fontSize = (1.2+Math.random()*2.5)+'em'; document.body.appendChild(p); setTimeout(() => { if (p.parentNode) p.remove(); }, 1200); }, i*40); } }
+
+            function adjustFlipInterval() {
+                if (window.innerWidth < 420) flipInterval = 1600;
+                else if (window.innerWidth < 700) flipInterval = 1400;
+                else flipInterval = 1300;
+            }
+            window.addEventListener('resize', adjustFlipInterval);
+            adjustFlipInterval();
+            init();
+        })();
+    </script>
+</body>
+</html>
